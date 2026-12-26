@@ -1,0 +1,32 @@
+services:
+  app:
+    build: .
+    ports: ['8787:8787']
+    environment:
+      DATABASE_URL: postgres://syncboard:${POSTGRES_PASSWORD:-syncboard}@db:5432/syncboard
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8787}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+    # Longer than the server allows itself to store what it has received.
+    stop_grace_period: 15s
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: syncboard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-syncboard}
+      POSTGRES_DB: syncboard
+    volumes: ['database:/var/lib/postgresql']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U syncboard']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  database:

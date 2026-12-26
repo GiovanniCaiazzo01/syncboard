@@ -111,6 +111,11 @@ function Shell({ route, workspace, user, me }: Parameters<typeof WorkspacePage>[
   const [inspecting, setInspecting] = useState(false);
   const boardPath = paths.board(workspace.id);
 
+  const openTaskById = useCallback(
+    (id: string) => navigate(paths.board(workspace.id, id)),
+    [workspace.id],
+  );
+
   const newDocument = useCallback(() => {
     navigate(paths.document(workspace.id, session.model.createDocument('')));
   }, [session, workspace.id]);
@@ -258,10 +263,7 @@ function Shell({ route, workspace, user, me }: Parameters<typeof WorkspacePage>[
               {error === 'forbidden' ? (
                 <AccessLost />
               ) : route.page === 'board' ? (
-                <Board
-                  selectedId={route.taskId}
-                  onOpen={(id) => navigate(paths.board(workspace.id, id))}
-                />
+                <Board selectedId={route.taskId} onOpen={openTaskById} />
               ) : openDocument ? (
                 <DocumentPage key={openDocument.id} meta={openDocument} />
               ) : (

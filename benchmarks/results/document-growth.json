@@ -1,0 +1,39 @@
+{
+  "environment": {
+    "date": "2026-12-26",
+    "cpu": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+    "threads": 8,
+    "memoryGB": 15,
+    "platform": "linux",
+    "node": "v26.12.1"
+  },
+  "results": [
+    {
+      "edits": 1000,
+      "characters": 746,
+      "bytesPerUpdate": 21.33,
+      "snapshotKB": 4.17,
+      "loadSnapshotMs": 1.59,
+      "loadSnapshotAnd200UpdatesMs": 2.43,
+      "reconnectMessageBytes": 316
+    },
+    {
+      "edits": 10000,
+      "characters": 7624,
+      "bytesPerUpdate": 24.96,
+      "snapshotKB": 43.36,
+      "loadSnapshotMs": 6.94,
+      "loadSnapshotAnd200UpdatesMs": 5.85,
+      "reconnectMessageBytes": 2782
+    },
+    {
+      "edits": 100000,
+      "characters": 76018,
+      "bytesPerUpdate": 27.04,
+      "snapshotKB": 467.61,
+      "loadSnapshotMs": 52.05,
+      "loadSnapshotAnd200UpdatesMs": 53.81,
+      "reconnectMessageBytes": 35034
+    }
+  ]
+}

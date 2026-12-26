@@ -4,7 +4,7 @@ import { MAX_MESSAGE_BYTES, type SyncServer } from '@syncboard/sync';
 import { parse } from 'hono/utils/cookie';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Accounts } from '../accounts.ts';
-import { SESSION_COOKIE } from './app.ts';
+import { SESSION_COOKIE, sessionKey } from './app.ts';
 
 const HEARTBEAT_MS = 30_000;
 /** A client this far behind is not reading. It can catch up by reconnecting. */
@@ -38,6 +38,7 @@ export function attachWebSocket(
         },
         {
           userId: user?.id ?? '',
+          ...(token ? { key: sessionKey(token) } : {}),
           identity: { id: user?.id, name: user?.name, avatarUrl: user?.avatarUrl ?? null },
         },
       );

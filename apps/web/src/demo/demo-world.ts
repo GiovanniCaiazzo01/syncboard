@@ -97,7 +97,12 @@ export class DemoWorld {
   }
 
   private seed(): { taskId: string; documentId: string } {
-    const model = new WorkspaceModel(new Y.Doc());
+    // Distinct times, because tasks created in the same millisecond have no fixed order.
+    let now = Date.now() - 60_000;
+    const model = new WorkspaceModel(new Y.Doc(), {
+      now: () => now++,
+      newId: () => crypto.randomUUID(),
+    });
     const create = (title: string, status: 'todo' | 'in_progress' | 'done') =>
       model.createTask({ title, status, createdBy: 'alice' });
     create('Rotate the signing keys', 'done');

@@ -1,32 +1,22 @@
-import {
-  DndContext,
-  DragOverlay,
-  MouseSensor,
-  TouchSensor,
-  pointerWithin,
-  useDraggable,
-  useDroppable,
-  useSensor,
-  useSensors,
-  type Announcements,
-  type DragEndEvent,
-} from '@dnd-kit/core';
-import { TASK_STATUSES, isTaskStatus, type Task, type TaskStatus } from '@syncboard/domain';
+import { TASK_STATUSES, type Task, type TaskStatus } from '@syncboard/domain';
 import { Check, Ellipsis, Plus, Trash2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
-import { memo, useCallback, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+} from 'react';
 import { useTasks, useWorkspace } from '../sync/hooks.ts';
 import { cx, menuContent, menuItem } from '../ui/controls.tsx';
 import { showToast } from '../ui/toasts.tsx';
 import { STATUS_NAME, StatusIcon } from './status-icon.tsx';
 
-/** Moves are announced by the live region below, for the mouse and the keyboard alike. */
-const SILENT: Announcements = {
-  onDragStart: () => undefined,
-  onDragOver: () => undefined,
-  onDragEnd: () => undefined,
-  onDragCancel: () => undefined,
-};
+/** Marks our own drags, so that a dropped file or text is not taken for a task. */
+const DRAG_TYPE = 'application/x-syncboard-task';
 
 export function Board({
   compact = false,
@@ -40,7 +30,6 @@ export function Board({
 }) {
   const { model } = useWorkspace();
   const tasks = useTasks();
-  const [dragging, setDragging] = useState<Task | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const root = useRef<HTMLDivElement>(null);
 
@@ -61,17 +50,6 @@ export function Board({
     [model],
   );
   const remove = useCallback((id: string) => deleteTask(model, id), [model]);
-
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    // A short press, so that touch can still scroll the board.
-    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
-  );
-
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    setDragging(null);
-    if (over && isTaskStatus(over.id)) move(String(active.id), over.id);
-  };
 
   /** Arrow keys walk the board; 1, 2 and 3 move the focused task. */
   const onKeyDown = (event: KeyboardEvent) => {
@@ -102,14 +80,7 @@ export function Board({
   };
 
   return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={pointerWithin}
-      accessibility={{ announcements: SILENT }}
-      onDragStart={({ active }) => setDragging(model.getTask(String(active.id)))}
-      onDragCancel={() => setDragging(null)}
-      onDragEnd={onDragEnd}
-    >
+    <>
       <div
         ref={root}
         onKeyDown={onKeyDown}
@@ -136,14 +107,7 @@ export function Board({
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      <DragOverlay dropAnimation={null}>
-        {dragging && (
-          <div className="rotate-1 rounded-md border border-line bg-raised px-3 py-2 shadow-pop">
-            {dragging.title || 'Untitled task'}
-          </div>
-        )}
-      </DragOverlay>
-    </DndContext>
+    </>
   );
 }
 
@@ -175,10 +139,32 @@ function Column({
   selectedId: string | null;
 }) {
   const { user } = useWorkspace();
-  const { setNodeRef, isOver } = useDroppable({ id: status });
+  const [isOver, setIsOver] = useState(false);
+
+  const onDragOver = (event: DragEvent) => {
+    if (!event.dataTransfer.types.includes(DRAG_TYPE)) return;
+    // Declares the column a drop target.
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    setIsOver(true);
+  };
+  const onDragLeave = (event: DragEvent) => {
+    // Also fires when moving between the cards inside.
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsOver(false);
+  };
+  const onDrop = (event: DragEvent) => {
+    setIsOver(false);
+    const id = event.dataTransfer.getData(DRAG_TYPE);
+    if (!id) return;
+    event.preventDefault();
+    actions.onMove(id, status);
+  };
+
   return (
     <section
-      ref={setNodeRef}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
       // The demo shows two boards, and landmarks need distinct names.
       aria-label={compact ? `${STATUS_NAME[status]}, ${user.name}` : STATUS_NAME[status]}
       data-column={status}
@@ -255,17 +241,24 @@ const Card = memo(function Card({
   onMove,
   onDelete,
 }: CardActions & { task: Task; compact: boolean; selected: boolean }) {
-  const { setNodeRef, listeners, isDragging } = useDraggable({ id: task.id });
+  // Boards hold many cards and few menus are ever opened, so each is mounted on
+  // first use. The same goes for dragging: the browser's own costs nothing per card.
+  const [menuUsed, setMenuUsed] = useState(false);
   const title = task.title || 'Untitled task';
   return (
     <li
-      ref={setNodeRef}
-      {...listeners}
+      draggable
+      onDragStart={(event) => {
+        event.dataTransfer.setData(DRAG_TYPE, task.id);
+        event.dataTransfer.effectAllowed = 'move';
+        event.currentTarget.dataset['dragging'] = 'true';
+      }}
+      onDragEnd={(event) => delete event.currentTarget.dataset['dragging']}
       className={cx(
         // Long columns: the browser skips layout and paint of cards out of view.
         'group relative flex items-start rounded-md [contain-intrinsic-size:auto_2.25rem] [content-visibility:auto]',
         selected ? 'bg-select' : 'hover:bg-hover',
-        isDragging && 'opacity-40',
+        'data-dragging:opacity-40',
       )}
     >
       <button
@@ -281,47 +274,71 @@ const Card = memo(function Card({
       >
         {title}
       </button>
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger
+      {menuUsed ? (
+        <CardMenu task={task} title={title} onMove={onMove} onDelete={onDelete} />
+      ) : (
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded="false"
           aria-label={`Actions for ${title}`}
-          className="mt-1 mr-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-soft opacity-0 -outline-offset-2 group-hover:opacity-100 hover:bg-line hover:text-ink focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100"
+          className={menuButton}
+          onClick={() => setMenuUsed(true)}
         >
           <Ellipsis size={15} />
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content
-            className={menuContent}
-            align="end"
-            sideOffset={4}
-            collisionPadding={8}
-          >
-            <DropdownMenu.Label className="px-2 py-1 text-xs text-soft">Move to</DropdownMenu.Label>
-            {TASK_STATUSES.map((option) => (
-              <DropdownMenu.Item
-                key={option}
-                className={menuItem}
-                disabled={option === task.status}
-                onSelect={() => onMove(task.id, option)}
-              >
-                <StatusIcon status={option} />
-                <span className="flex-1">{STATUS_NAME[option]}</span>
-                {option === task.status && <Check size={14} />}
-              </DropdownMenu.Item>
-            ))}
-            <DropdownMenu.Separator className="my-1 h-px bg-line" />
-            <DropdownMenu.Item
-              className={cx(menuItem, 'text-danger')}
-              onSelect={() => onDelete(task.id)}
-            >
-              <Trash2 size={14} />
-              Delete
-            </DropdownMenu.Item>
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+        </button>
+      )}
     </li>
   );
 });
+
+const menuButton =
+  'mt-1 mr-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-soft opacity-0 -outline-offset-2 group-hover:opacity-100 hover:bg-line hover:text-ink focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100';
+
+function CardMenu({
+  task,
+  title,
+  onMove,
+  onDelete,
+}: Omit<CardActions, 'onOpen'> & { task: Task; title: string }) {
+  return (
+    <DropdownMenu.Root defaultOpen>
+      <DropdownMenu.Trigger aria-label={`Actions for ${title}`} className={menuButton}>
+        <Ellipsis size={15} />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          className={menuContent}
+          align="end"
+          sideOffset={4}
+          collisionPadding={8}
+        >
+          <DropdownMenu.Label className="px-2 py-1 text-xs text-soft">Move to</DropdownMenu.Label>
+          {TASK_STATUSES.map((option) => (
+            <DropdownMenu.Item
+              key={option}
+              className={menuItem}
+              disabled={option === task.status}
+              onSelect={() => onMove(task.id, option)}
+            >
+              <StatusIcon status={option} />
+              <span className="flex-1">{STATUS_NAME[option]}</span>
+              {option === task.status && <Check size={14} />}
+            </DropdownMenu.Item>
+          ))}
+          <DropdownMenu.Separator className="my-1 h-px bg-line" />
+          <DropdownMenu.Item
+            className={cx(menuItem, 'text-danger')}
+            onSelect={() => onDelete(task.id)}
+          >
+            <Trash2 size={14} />
+            Delete
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
 
 function focusTask(root: HTMLElement | null, id: string): void {
   root?.querySelector<HTMLElement>(`[data-task="${CSS.escape(id)}"]`)?.focus();

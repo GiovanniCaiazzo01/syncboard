@@ -61,6 +61,7 @@ export async function startServer(
     guestLimitPerHour: config.GUEST_LIMIT_PER_HOUR,
     revoke: (workspaceId, userId) =>
       sync.revoke(userId, (doc) => parseDocName(doc)?.workspaceId === workspaceId),
+    endSession: (key) => sync.endSessions(key),
     isHealthy: () =>
       pool.query('SELECT 1').then(
         () => true,
@@ -68,16 +69,7 @@ export async function startServer(
       ),
   });
 
-  if (config.WEB_DIR) {
-    const root = config.WEB_DIR;
-    app.use('/assets/*', async (c, next) => {
-      await next();
-      // File names contain a content hash.
-      if (c.res.ok) c.header('cache-control', 'public, max-age=31536000, immutable');
-    });
-    app.use('*', serveStatic({ root }));
-    app.get('*', serveStatic({ root, path: 'index.html' }));
-  }
+  if (config.WEB_DIR) serveWebApp(app, config.WEB_DIR);
 
   const http = await new Promise<Server>((resolve) => {
     const server = serve({ fetch: app.fetch, port: config.PORT, hostname: config.HOST }, () =>
@@ -106,4 +98,22 @@ export async function startServer(
       await releaseLock();
     },
   };
+}
+
+function serveWebApp(app: ReturnType<typeof createApp>, root: string): void {
+  app.use('/assets/*', async (c, next) => {
+    await next();
+    // File names contain a content hash, so a file never changes.
+    if (c.res.ok) c.header('cache-control', 'public, max-age=31536000, immutable');
+  });
+  app.use('/assets/*', serveStatic({ root }));
+  // Not the page below: a browser would cache it in place of the missing script.
+  app.all('/assets/*', (c) => c.text('Not found', 404));
+
+  app.use('*', async (c, next) => {
+    await next();
+    c.header('cache-control', 'no-cache');
+  });
+  app.use('*', serveStatic({ root }));
+  app.get('*', serveStatic({ root, path: 'index.html' }));
 }

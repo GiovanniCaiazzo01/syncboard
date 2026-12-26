@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
@@ -11,6 +11,10 @@ import type { InviteResponse, MeResponse, SessionUser } from '../api-types.ts';
 import type { GitHubOAuth } from './github.ts';
 import { RateLimiter } from './rate-limit.ts';
 
+/** Names a sign-in without revealing its token. */
+export const sessionKey = (token: string): string =>
+  createHash('sha256').update(token).digest('hex');
+
 export const SESSION_COOKIE = 'syncboard_session';
 const STATE_COOKIE = 'syncboard_oauth';
 
@@ -22,6 +26,8 @@ export interface AppOptions {
   guestLimitPerHour: number;
   /** Ends live connections of a user, or of everybody (`null`), to a workspace. */
   revoke(workspaceId: string, userId: string | null): void;
+  /** Ends live connections of one sign-in. */
+  endSession(key: string): void;
   isHealthy(): Promise<boolean>;
 }
 
@@ -117,7 +123,10 @@ export function createApp(options: AppOptions): Hono<Env> {
 
   app.post('/api/auth/logout', async (c) => {
     const token = getCookie(c, SESSION_COOKIE);
-    if (token) await accounts.endSession(token);
+    if (token) {
+      await accounts.endSession(token);
+      options.endSession(sessionKey(token));
+    }
     deleteCookie(c, SESSION_COOKIE, { path: '/' });
     return c.body(null, 204);
   });

@@ -1,0 +1,31 @@
+{
+  "environment": {
+    "date": "2026-12-26",
+    "cpu": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+    "threads": 8,
+    "memoryGB": 15,
+    "platform": "linux",
+    "node": "v26.12.1"
+  },
+  "results": {
+    "people": 20,
+    "seconds": 15,
+    "editsPerSecond": 80.2,
+    "editToOtherDevicesMs": {
+      "samples": 22733,
+      "p50": 34.57,
+      "p95": 45.12,
+      "p99": 50.53,
+      "max": 61.11
+    },
+    "editToConfirmedDurableMs": {
+      "samples": 1204,
+      "p50": 37.36,
+      "p95": 47.96,
+      "p99": 53.53,
+      "max": 59.81
+    },
+    "serverCpuPercentOfOneCore": 11.53,
+    "serverMemoryMB": 145.79
+  }
+}

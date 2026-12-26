@@ -1,0 +1,43 @@
+{
+  "environment": {
+    "date": "2026-12-26",
+    "cpu": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+    "threads": 8,
+    "memoryGB": 15,
+    "platform": "linux",
+    "node": "v26.12.1"
+  },
+  "results": {
+    "tasks": 1000,
+    "browser": "Chromium 161.0.8219.4",
+    "moveTaskToPaintMs": {
+      "samples": 40,
+      "p50": 32,
+      "p95": 32,
+      "p99": 48,
+      "max": 48
+    },
+    "typeCharacterToPaintMs": {
+      "samples": 135,
+      "p50": 16,
+      "p95": 32,
+      "p99": 32,
+      "max": 32
+    },
+    "dragFrameMs": {
+      "samples": 89,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8
+    },
+    "offlineStartMs": {
+      "samples": 12,
+      "p50": 684.7,
+      "p95": 717.8,
+      "p99": 717.8,
+      "max": 717.8
+    },
+    "heapMB": 24.37
+  }
+}

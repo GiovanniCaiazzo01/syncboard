@@ -19,6 +19,8 @@ export interface Connection {
 
 export interface SessionInfo {
   userId: string;
+  /** Identifies the sign-in behind this connection, see `endSessions`. */
+  key?: string;
   /** Shown to collaborators. Stamped on presence by the server. */
   identity: Record<string, unknown>;
 }
@@ -69,6 +71,13 @@ export class SyncServer {
   revoke(userId: string | null, matches: (doc: string) => boolean): void {
     for (const session of this.sessions) {
       if (userId === null || session.userId === userId) session.revoke(matches);
+    }
+  }
+
+  /** Closes every connection that belongs to one sign-in, e.g. after signing out. */
+  endSessions(key: string): void {
+    for (const session of [...this.sessions]) {
+      if (session.key === key) session.expire();
     }
   }
 
@@ -147,6 +156,7 @@ export class SyncServer {
 
 export class Session implements Member {
   readonly userId: string;
+  readonly key: string | undefined;
   readonly identity: Record<string, unknown>;
   private readonly server: SyncServer;
   private readonly connection: Connection;
@@ -172,6 +182,7 @@ export class Session implements Member {
     this.server = server;
     this.connection = connection;
     this.userId = info.userId;
+    this.key = info.key;
     this.identity = info.identity;
     this.id = id;
     this.options = options;
@@ -216,6 +227,10 @@ export class Session implements Member {
     }
     this.rooms.clear();
     this.connection.close();
+  }
+
+  expire(): void {
+    this.fail('unauthenticated');
   }
 
   revoke(matches: (doc: string) => boolean): void {

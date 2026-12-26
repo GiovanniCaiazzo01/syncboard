@@ -89,6 +89,13 @@ describe('collaboration over a real socket and database', () => {
     client.destroy();
   });
 
+  it('closes live connections of a sign-in that ends', async () => {
+    const { client } = await open(alice);
+    await until(() => isSynced(client), 'synced');
+    await alice.request('POST', '/api/auth/logout');
+    await until(() => client.getSnapshot().error === 'unauthenticated', 'the socket is closed');
+  });
+
   it('cuts off a removed member at once, but not the others', async () => {
     await alice.invite(workspaceId, bob);
     const [a, b] = [await open(alice), await open(bob)];
