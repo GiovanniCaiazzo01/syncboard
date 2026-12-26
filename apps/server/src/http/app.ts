@@ -19,6 +19,7 @@ export interface AppOptions {
   publicOrigin: string;
   github: GitHubOAuth | null;
   trustProxy: boolean;
+  guestLimitPerHour: number;
   /** Ends live connections of a user, or of everybody (`null`), to a workspace. */
   revoke(workspaceId: string, userId: string | null): void;
   isHealthy(): Promise<boolean>;
@@ -32,7 +33,7 @@ const uuid = z.uuid();
 export function createApp(options: AppOptions): Hono<Env> {
   const { accounts, publicOrigin } = options;
   const secure = publicOrigin.startsWith('https:');
-  const guestLimiter = new RateLimiter(20, 60 * 60 * 1000);
+  const guestLimiter = new RateLimiter(options.guestLimitPerHour, 60 * 60 * 1000);
   const app = new Hono<Env>();
 
   app.use(

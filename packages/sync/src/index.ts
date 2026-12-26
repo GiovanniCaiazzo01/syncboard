@@ -9,3 +9,4 @@ export * from './client/sync-client.ts';
 export * from './client/transport.ts';
 export * from './server/store.ts';
 export * from './server/sync-server.ts';
+export * from './memory.ts';

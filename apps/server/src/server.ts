@@ -58,6 +58,7 @@ export async function startServer(
     publicOrigin: config.PUBLIC_ORIGIN,
     github,
     trustProxy: config.TRUST_PROXY,
+    guestLimitPerHour: config.GUEST_LIMIT_PER_HOUR,
     revoke: (workspaceId, userId) =>
       sync.revoke(userId, (doc) => parseDocName(doc)?.workspaceId === workspaceId),
     isHealthy: () =>

@@ -32,6 +32,7 @@ export const testConfig = (databaseUrl: string): Config => ({
   DATABASE_URL: databaseUrl,
   PUBLIC_ORIGIN: ORIGIN,
   TRUST_PROXY: false,
+  GUEST_LIMIT_PER_HOUR: 20,
 });
 
 /** A browser as far as the server can tell: it keeps cookies and sends an origin. */

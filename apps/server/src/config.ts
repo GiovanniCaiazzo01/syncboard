@@ -16,6 +16,8 @@ const schema = z
     GITHUB_CLIENT_SECRET: z.string().optional(),
     /** Read the client address from X-Forwarded-For. Only behind a proxy that sets it. */
     TRUST_PROXY: flag,
+    /** Guest accounts one address may create. */
+    GUEST_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(20),
     /** Built web app to serve. Unset in development, where Vite serves it. */
     WEB_DIR: z.string().optional(),
   })
