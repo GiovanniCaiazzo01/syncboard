@@ -65,9 +65,11 @@ export class SyncServer {
     return session;
   }
 
-  /** Ends matching subscriptions immediately, e.g. after a member is removed. */
-  revoke(userId: string, matches: (doc: string) => boolean): void {
-    for (const session of this.sessions) if (session.userId === userId) session.revoke(matches);
+  /** Ends matching subscriptions at once, for one user or (`null`) for everybody. */
+  revoke(userId: string | null, matches: (doc: string) => boolean): void {
+    for (const session of this.sessions) {
+      if (userId === null || session.userId === userId) session.revoke(matches);
+    }
   }
 
   /** Stops accepting work and waits until everything received is stored. */
