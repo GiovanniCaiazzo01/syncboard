@@ -1,5 +1,7 @@
 # Syncboard
 
+[![CI](https://github.com/GiovanniCaiazzo01/syncboard/actions/workflows/ci.yml/badge.svg)](https://github.com/GiovanniCaiazzo01/syncboard/actions/workflows/ci.yml)
+
 Tasks and documents for engineering teams that keep working when the network doesn't.
 
 Everything you do is saved on your device first, then merged with your team's work. Two people can
@@ -8,9 +10,9 @@ result.
 
 ![Alice and Bob, both offline, have edited the same task and the same sentence](docs/images/demo.png)
 
-**See it work:** run `pnpm install && pnpm dev`, open <http://localhost:5173> and press
-_Play the offline scenario_. The demo page runs two devices and a server inside one browser tab, with
-the same code as production. You can cut either network, or crash the server.
+**[Open the live demo](https://giovannicaiazzo01.github.io/syncboard/)** and press _Play the offline
+scenario_. It runs two devices and a server inside one browser tab, with the same sync code as
+production. You can cut either network, or crash the server.
 
 ## What it does
 

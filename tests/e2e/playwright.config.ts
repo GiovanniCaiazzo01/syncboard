@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const port = 4310;
+const demoPort = 4311;
 /** Set to test a server that is already running, such as the Docker image. */
 const running = process.env['BASE_URL'];
 
@@ -19,16 +20,37 @@ export default defineConfig({
     actionTimeout: 7_000,
   },
   projects: [
-    { name: 'chromium', use: devices['Desktop Chrome'] },
+    { name: 'chromium', use: devices['Desktop Chrome'], testIgnore: 'demo-site.spec.ts' },
     { name: 'firefox', use: devices['Desktop Firefox'], testMatch: 'collaboration.spec.ts' },
+    ...(running
+      ? []
+      : [
+          {
+            name: 'demo site',
+            use: {
+              ...devices['Desktop Chrome'],
+              baseURL: `http://localhost:${demoPort}/syncboard/`,
+            },
+            testMatch: 'demo-site.spec.ts',
+          },
+        ]),
   ],
-  ...(!running && {
-    webServer: {
-      // The production build with a temporary database. Run `pnpm build` first.
-      command: 'node ../../apps/server/scripts/preview.ts',
-      env: { PORT: String(port) },
-      url: `http://localhost:${port}/healthz`,
-      gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
-    },
-  }),
+  // Both serve production builds: run `pnpm build` first.
+  webServer: running
+    ? []
+    : [
+        {
+          // With a temporary database.
+          command: 'node ../../apps/server/scripts/preview.ts',
+          env: { PORT: String(port) },
+          url: `http://localhost:${port}/healthz`,
+          gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
+        },
+        {
+          // In a subfolder, as on GitHub Pages.
+          command: `node node_modules/vite/bin/vite.js preview -c vite.demo.config.ts --base /syncboard/ --strictPort --port ${demoPort}`,
+          cwd: '../../apps/web',
+          url: `http://localhost:${demoPort}/syncboard/`,
+        },
+      ],
 });

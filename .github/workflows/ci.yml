@@ -61,3 +61,27 @@ jobs:
       - run: curl --fail --silent http://localhost:8787/ | grep --quiet Syncboard
       - run: docker compose logs
         if: failure()
+
+  # Publishes the demo, but only from versions that pass everything above.
+  demo:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, test, e2e, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:demo
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: apps/web/dist-demo }
+      - id: deploy
+        uses: actions/deploy-pages@v4

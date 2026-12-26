@@ -40,3 +40,8 @@ are then refused until they reload, because they would delete content they do no
 
 Back up PostgreSQL. After restoring an older backup, clients that still have newer changes send them
 again when they reconnect.
+
+## The demo page
+
+`pnpm build:demo` writes a static site to `apps/web/dist-demo`. It needs no server and works in any
+folder. CI publishes it to GitHub Pages from `main`, once all tests pass.

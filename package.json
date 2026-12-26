@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @syncboard/server --filter @syncboard/web run dev",
     "build": "pnpm --filter @syncboard/web run build",
+    "build:demo": "pnpm --filter @syncboard/web run build:demo",
     "start": "pnpm --filter @syncboard/server run start",
     "preview": "pnpm run build && pnpm --filter @syncboard/server run preview",
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck",
@@ -21,7 +22,7 @@
     "format:check": "prettier --check .",
     "test": "pnpm -r --workspace-concurrency=2 run test",
     "test:mutants": "pnpm --filter @syncboard/sync run test:mutants",
-    "test:e2e": "pnpm run build && pnpm --filter @syncboard/e2e run test:e2e",
+    "test:e2e": "pnpm run build && pnpm run build:demo && pnpm --filter @syncboard/e2e run test:e2e",
     "bench": "pnpm run build && pnpm --filter @syncboard/benchmarks run bench"
   },
   "devDependencies": {

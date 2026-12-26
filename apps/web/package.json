@@ -7,7 +7,8 @@
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "build:demo": "vite build -c vite.demo.config.ts && mv dist-demo/demo.html dist-demo/index.html"
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
