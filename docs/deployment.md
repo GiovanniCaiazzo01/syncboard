@@ -10,6 +10,13 @@ cp .env.example .env    # set PUBLIC_ORIGIN and POSTGRES_PASSWORD
 docker compose up --build --detach
 ```
 
+To run the browser tests against a running server, set `GUEST_LIMIT_PER_HOUR` to 1000 on it, because
+they sign in many guests, and then:
+
+```sh
+BASE_URL=http://localhost:8787 pnpm --filter @syncboard/e2e run test:e2e
+```
+
 Put a proxy that handles TLS in front of port 8787, and set `TRUST_PROXY=true`. It has to forward
 WebSocket upgrades on `/sync`. `PUBLIC_ORIGIN` must be exactly what the browser shows, for example
 `https://syncboard.example.com`: requests from any other origin are refused. Offline support needs
